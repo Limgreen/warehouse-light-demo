@@ -6,8 +6,8 @@ button{cursor:pointer}nav button{padding:8px 12px}footer{flex-wrap:wrap}.edit{fl
 dialog{color:inherit;border:0;border-radius:20px;width:min(440px,94vw);max-height:90dvh;box-sizing:border-box;padding:20px}dialog::backdrop{background:#10243588}
 h2{margin:0 0 12px;font-size:20px}label{display:block;font-size:14px;color:#45596a;flex:1;min-width:0}input,textarea,select{display:block;font:16px system-ui;width:100%;min-width:0;color:#152b3e;background:#f6f8fa;border:1px solid #dee6eb;border-radius:9px;padding:10px;margin:5px 0 12px}textarea{resize:vertical}form section:last-child button{flex:1}#clearDue{padding:0;color:#08695e;float:right}#notice{color:#096961}#err{color:#ad381e}article p{white-space:pre-wrap;overflow-wrap:anywhere;color:#506476}
 </style>
-<header><small>演示版　/　模拟数据</small><h1>AI仓储照明</h1><section id=metrics></section></header>
-<p style="color:#516879;font-size:14px">修改仅保存在当前浏览器，不与他人同步。</p><nav id=filters></nav><div id=notice role=status></div>
+<header><small>仓储 1215　/　项目组</small><h1>AI仓储照明</h1><section id=metrics></section></header>
+<form id="gate" onsubmit="return false"><article><h2>打开项目看板</h2><label>使用群里的完整链接，或粘贴访问码<input id="access" type="password" autocomplete="off"></label><button type="button" class="active" id="unlock">查看任务</button><p id="errorMsg" role="alert"></p></article></form><div id="board" hidden><p style="color:#516879;font-size:14px">修改仅保存在当前浏览器，不与他人同步。</p><nav id=filters></nav><div id=notice role=status></div>
 <dialog id=editor><form id=taskForm>
 <h2 id=heading></h2>
 <label>工作内容<textarea name=title required maxlength=150 rows=3></textarea></label>
@@ -17,20 +17,31 @@ h2{margin:0 0 12px;font-size:20px}label{display:block;font-size:14px;color:#4559
 <div id=err role=alert></div>
 <section><button type=button id=cancelEdit>取消</button><button class=active id=saveEdit>保存</button></section>
 </form></dialog><main id=cards></main>
-<button id=restore>恢复示例数据</button><script>
-const people=['小林','小周','小陈','小何','小杨']
-const state={people,admin:people[0]},key='warehouse-demo-v1'
-function seed(){
-return ['核对货架通道数量','检查样灯安装位置','整理试灯照片','标注配电箱编号','确认进场时间','记录通道照度','核对备件库存','绘制区域示意图','整理调试工具','检查灯具标签','复核走线长度','讨论下周试用计划'].map((title,i)=>({id:i+1,title,owner:i===11?'所有人':people[i%5],status:['进行中','待确认','待开始','完成'][i%4],due:'',memo:''}))
-}
+<button id=restore>恢复初始任务</button></div><script>
+const packed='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'
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+async function start(){
+const code=access.value.trim().split('#').pop()
+if(!crypto.subtle){errorMsg.textContent='请用系统浏览器打开完整链接';return}
+async function read(b){return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},secret,b.slice(12))))}
+let secret,initial
+try{
+secret=await crypto.subtle.importKey('raw',bytes(code.replaceAll('-','+').replaceAll('_','/')),'AES-GCM',false,['encrypt','decrypt'])
+initial=await read(bytes(packed))
+}catch{errorMsg.textContent='链接或访问码不完整，请重新复制。';return}
+access.value='';gate.hidden=true;board.hidden=false
+const state={people:initial.people,admin:initial.people[0]},key='warehouse-'+packed.slice(0,16)
+const seed=()=>initial.tasks
 let tasks=seed(),current,filterName='全部'
-try{const old=JSON.parse(localStorage.getItem(key));if(Array.isArray(old))tasks=old}catch{}
+try{const old=localStorage.getItem(key);if(old)tasks=await read(bytes(old))}catch{alert('本地修改读取失败，显示初始任务。')}
 const fields=taskForm.elements
-function commit(next){
-localStorage.setItem(key,JSON.stringify(next))
+async function commit(next){
+const iv=crypto.getRandomValues(new Uint8Array(12))
+const data=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},secret,new TextEncoder().encode(JSON.stringify(next))))
+localStorage.setItem(key,btoa(Array.from([...iv,...data],v=>String.fromCharCode(v)).join('')))
 tasks=next
 }
-restore.onclick=()=>{if(confirm('清除本浏览器中的演示修改，恢复 12 项示例？')){try{commit(seed());draw('全部')}catch{notice.textContent='浏览器不允许本地存储'}}}
+restore.onclick=async()=>{if(confirm('清除本浏览器的修改，恢复初始任务？')){try{await commit(seed());draw('全部')}catch{notice.textContent='保存失败'}}}
 function openTask(t){
 current=t
 taskForm.reset()
@@ -49,7 +60,7 @@ const payload=Object.fromEntries(new FormData(taskForm))
 if(!payload.title.trim()){err.textContent='请填写工作内容';return}
 try{
 payload.id=current?current.id:Math.max(0,...tasks.map(t=>t.id))+1
-commit(current?tasks.map(t=>t.id===current.id?payload:t):[payload,...tasks])
+await commit(current?tasks.map(t=>t.id===current.id?payload:t):[payload,...tasks])
 draw(filterName==='全部'||filterName===payload.owner?filterName:'全部')
 editor.close()
 notice.textContent='已保存到本浏览器 · '+payload.owner
@@ -75,4 +86,7 @@ if(t.memo){const m=document.createElement('p');m.textContent=t.memo;a.append(m)}
 cards.append(a)}
 }
 draw('全部')
+}
+unlock.onclick=start
+if(location.hash.length>1){access.value=location.hash.slice(1);start()}
 </script></html>
