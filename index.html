@@ -1,0 +1,78 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AI仓储照明 · 任务看板</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:760px;background:#f3f5f8;font:16px/1.55 system-ui;color:#152b3e;padding:16px}header{background:linear-gradient(120deg,#102c46,#075c62);color:white;padding:22px;border-radius:22px}small{color:#97e6da;letter-spacing:1px}h1{margin:6px 0 18px;font-size:25px}section,footer,nav{display:flex;align-items:center;gap:8px}section div{flex:1;color:#c2dedf;font-size:13px}b{display:block;color:white;font-size:26px}nav{margin:18px 0;flex-wrap:wrap}button{background:white;color:#405468;padding:9px 14px;border:0;border-radius:16px;font:inherit}button.active{background:#096961;color:white}article{background:white;border-radius:15px;margin:10px 0;padding:16px;box-shadow:0 2px 6px #21314508}strong{font-size:16px;overflow-wrap:anywhere}footer{margin-top:12px;color:#607284;font-size:13px}span{background:#e4f5f2;color:#066b60;padding:3px 10px;border-radius:8px}i{font-style:normal;color:#946009;margin-left:auto}em{color:#738399;font:14px monospace;margin-right:10px}
+
+button{cursor:pointer}nav button{padding:8px 12px}footer{flex-wrap:wrap}.edit{float:right;padding:5px 10px;color:#07665e;background:#e8f6f3;margin:-4px 0 5px 10px;border-radius:9px}
+dialog{color:inherit;border:0;border-radius:20px;width:min(440px,94vw);max-height:90dvh;box-sizing:border-box;padding:20px}dialog::backdrop{background:#10243588}
+h2{margin:0 0 12px;font-size:20px}label{display:block;font-size:14px;color:#45596a;flex:1;min-width:0}input,textarea,select{display:block;font:16px system-ui;width:100%;min-width:0;color:#152b3e;background:#f6f8fa;border:1px solid #dee6eb;border-radius:9px;padding:10px;margin:5px 0 12px}textarea{resize:vertical}form section:last-child button{flex:1}#clearDue{padding:0;color:#08695e;float:right}#notice{color:#096961}#err{color:#ad381e}article p{white-space:pre-wrap;overflow-wrap:anywhere;color:#506476}
+</style>
+<header><small>演示版　/　模拟数据</small><h1>AI仓储照明</h1><section id=metrics></section></header>
+<p style="color:#516879;font-size:14px">修改仅保存在当前浏览器，不与他人同步。</p><nav id=filters></nav><div id=notice role=status></div>
+<dialog id=editor><form id=taskForm>
+<h2 id=heading></h2>
+<label>工作内容<textarea name=title required maxlength=150 rows=3></textarea></label>
+<section><label>负责人<select name=owner></select></label><label>进度<select name=status><option>待开始<option>待确认<option>进行中<option>受阻<option>完成<option>暂停<option>取消</select></label></section>
+<button type=button id=clearDue>清除日期</button><label>截止时间（选填，北京时间）<input type=datetime-local name=due></label>
+<label>进度说明<textarea rows=2 name=memo maxlength=500></textarea></label>
+<div id=err role=alert></div>
+<section><button type=button id=cancelEdit>取消</button><button class=active id=saveEdit>保存</button></section>
+</form></dialog><main id=cards></main>
+<button id=restore>恢复示例数据</button><script>
+const people=['小林','小周','小陈','小何','小杨']
+const state={people,admin:people[0]},key='warehouse-demo-v1'
+function seed(){
+return ['核对货架通道数量','检查样灯安装位置','整理试灯照片','标注配电箱编号','确认进场时间','记录通道照度','核对备件库存','绘制区域示意图','整理调试工具','检查灯具标签','复核走线长度','讨论下周试用计划'].map((title,i)=>({id:i+1,title,owner:i===11?'所有人':people[i%5],status:['进行中','待确认','待开始','完成'][i%4],due:'',memo:''}))
+}
+let tasks=seed(),current,filterName='全部'
+try{const old=JSON.parse(localStorage.getItem(key));if(Array.isArray(old))tasks=old}catch{}
+const fields=taskForm.elements
+function commit(next){
+localStorage.setItem(key,JSON.stringify(next))
+tasks=next
+}
+restore.onclick=()=>{if(confirm('清除本浏览器中的演示修改，恢复 12 项示例？')){try{commit(seed());draw('全部')}catch{notice.textContent='浏览器不允许本地存储'}}}
+function openTask(t){
+current=t
+taskForm.reset()
+err.textContent=''
+heading.textContent=t?'编辑任务 #'+t.id:'新增任务'
+fields.owner.replaceChildren(...[...state.people,'所有人'].map(n=>new Option(n,n)))
+fields.owner.value=filterName==='全部'?state.admin:filterName
+if(t)for(const k of ['title','owner','status','due','memo'])fields[k].value=t[k]||''
+editor.showModal()
+}
+clearDue.onclick=()=>fields.due.value=''
+cancelEdit.onclick=()=>editor.close()
+taskForm.onsubmit=async e=>{
+e.preventDefault()
+const payload=Object.fromEntries(new FormData(taskForm))
+if(!payload.title.trim()){err.textContent='请填写工作内容';return}
+try{
+payload.id=current?current.id:Math.max(0,...tasks.map(t=>t.id))+1
+commit(current?tasks.map(t=>t.id===current.id?payload:t):[payload,...tasks])
+draw(filterName==='全部'||filterName===payload.owner?filterName:'全部')
+editor.close()
+notice.textContent='已保存到本浏览器 · '+payload.owner
+}catch{err.textContent='浏览器不允许本地存储，未能保存'}
+}
+function draw(name){
+filterName=name;notice.textContent=""
+const rows=tasks.filter(t=>name==='全部'||t.owner===name)
+metrics.innerHTML=['任务','进行中','待确认','完成'].map((x,i)=>'<div><b>'+(i?rows.filter(t=>t.status===x).length:rows.length)+'</b>'+x+'</div>').join('')
+filters.replaceChildren();cards.replaceChildren()
+for(const n of ['全部',...new Set(tasks.map(t=>t.owner))]){
+const btn=document.createElement('button');btn.textContent=n==='所有人'?'全员任务':n;btn.onclick=()=>draw(n);btn.className=n===name?'active':'';filters.append(btn)}
+if(state){
+const add=document.createElement('button');add.textContent='＋ 新增任务';add.className='active';add.style.marginLeft='auto';add.onclick=()=>openTask();filters.append(add)}
+for(const t of rows){
+const a=document.createElement('article')
+a.innerHTML='<em></em><strong></strong><footer><span></span><time></time><i></i></footer>'
+for(const [k,v] of Object.entries({em:'#'+String(t.id).padStart(2,'0'),strong:t.title,span:t.owner,time:t.due?t.due.replace('T',' ')+' 截止':'未设截止日期',i:t.status}))a.querySelector(k).textContent=v
+if(state){
+const editButton=document.createElement('button');editButton.className='edit';editButton.textContent='编辑';editButton.setAttribute('aria-label','编辑任务 '+t.id);editButton.onclick=()=>openTask(t);a.prepend(editButton)
+if(t.memo){const m=document.createElement('p');m.textContent=t.memo;a.append(m)}
+}
+cards.append(a)}
+}
+draw('全部')
+</script></html>
